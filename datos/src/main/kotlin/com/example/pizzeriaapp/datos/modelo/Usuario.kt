@@ -1,7 +1,7 @@
-package com.example.pizzeriaapp.model
+package com.example.pizzeriaapp.datos.modelo
 
-import com.example.pizzeriaapp.util.validarCorreo
-import com.example.pizzeriaapp.util.validarTelefono
+import com.example.pizzeriaapp.utilidades.validarCorreo
+import com.example.pizzeriaapp.utilidades.validarTelefono
 import java.util.Objects
 
 // Clase base con atributos comunes; los datos de contacto se validan al construir el objeto

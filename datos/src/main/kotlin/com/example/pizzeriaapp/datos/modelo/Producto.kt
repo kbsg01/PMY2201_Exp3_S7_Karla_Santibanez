@@ -1,6 +1,6 @@
-package com.example.pizzeriaapp.model
+package com.example.pizzeriaapp.datos.modelo
 
-import com.example.pizzeriaapp.util.formatearPesos
+import com.example.pizzeriaapp.utilidades.formatearPesos
 import java.util.Objects
 
 // Producto del menú. En Kotlin, `==` invoca equals(); por eso se sobrescribe para comparar nombre y categoría.

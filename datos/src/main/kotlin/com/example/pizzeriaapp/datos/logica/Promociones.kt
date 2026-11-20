@@ -1,6 +1,6 @@
-package com.example.pizzeriaapp.domain
+package com.example.pizzeriaapp.datos.logica
 
-import com.example.pizzeriaapp.model.Producto
+import com.example.pizzeriaapp.datos.modelo.Producto
 
 // Identifica pizzas o combos que califican para promociones especiales.
 // RUNTIME: visible para reflection durante la ejecución.

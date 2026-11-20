@@ -1,8 +1,8 @@
-package com.example.pizzeriaapp.data
+package com.example.pizzeriaapp.datos.catalogo
 
-import com.example.pizzeriaapp.domain.Promocionable
-import com.example.pizzeriaapp.model.Categoria
-import com.example.pizzeriaapp.model.Producto
+import com.example.pizzeriaapp.datos.logica.Promocionable
+import com.example.pizzeriaapp.datos.modelo.Categoria
+import com.example.pizzeriaapp.datos.modelo.Producto
 
 // Cada producto es una clase: así la anotación @Promocionable identifica cada elemento del menú
 

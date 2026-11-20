@@ -1,26 +1,26 @@
-package com.example.pizzeriaapp
+package com.example.pizzeriaapp.datos
 
-import com.example.pizzeriaapp.data.BebidaLitro
-import com.example.pizzeriaapp.data.DatosDemo
-import com.example.pizzeriaapp.data.IngredienteExtra
-import com.example.pizzeriaapp.data.PizzaHawaiana
-import com.example.pizzeriaapp.data.PizzaMargarita
-import com.example.pizzeriaapp.data.PizzaPepperoni
-import com.example.pizzeriaapp.data.PizzaVeggie
-import com.example.pizzeriaapp.data.RegistroUnico
-import com.example.pizzeriaapp.data.aceptarPedido
-import com.example.pizzeriaapp.domain.asignarRepartidor
-import com.example.pizzeriaapp.domain.generarResumen
-import com.example.pizzeriaapp.domain.mensajeEstado
-import com.example.pizzeriaapp.domain.promocionDe
-import com.example.pizzeriaapp.model.Cliente
-import com.example.pizzeriaapp.model.EstadoPedido
-import com.example.pizzeriaapp.model.Pedido
-import com.example.pizzeriaapp.model.Repartidor
-import com.example.pizzeriaapp.util.CORREO_PREDETERMINADO
-import com.example.pizzeriaapp.util.formatearPesos
-import com.example.pizzeriaapp.util.formatearTelefono
-import com.example.pizzeriaapp.util.validarCantidad
+import com.example.pizzeriaapp.datos.catalogo.BebidaLitro
+import com.example.pizzeriaapp.datos.repositorio.DatosIniciales
+import com.example.pizzeriaapp.datos.catalogo.IngredienteExtra
+import com.example.pizzeriaapp.datos.catalogo.PizzaHawaiana
+import com.example.pizzeriaapp.datos.catalogo.PizzaMargarita
+import com.example.pizzeriaapp.datos.catalogo.PizzaPepperoni
+import com.example.pizzeriaapp.datos.catalogo.PizzaVeggie
+import com.example.pizzeriaapp.datos.catalogo.RegistroUnico
+import com.example.pizzeriaapp.datos.catalogo.aceptarPedido
+import com.example.pizzeriaapp.datos.logica.asignarRepartidor
+import com.example.pizzeriaapp.datos.logica.generarResumen
+import com.example.pizzeriaapp.datos.logica.mensajeEstado
+import com.example.pizzeriaapp.datos.logica.promocionDe
+import com.example.pizzeriaapp.datos.modelo.Cliente
+import com.example.pizzeriaapp.datos.modelo.EstadoPedido
+import com.example.pizzeriaapp.datos.modelo.Pedido
+import com.example.pizzeriaapp.datos.modelo.Repartidor
+import com.example.pizzeriaapp.utilidades.CORREO_PREDETERMINADO
+import com.example.pizzeriaapp.utilidades.formatearPesos
+import com.example.pizzeriaapp.utilidades.formatearTelefono
+import com.example.pizzeriaapp.utilidades.validarCantidad
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,7 +34,7 @@ class LogicaPizzeriaTest {
 
     @Test
     fun totalesDelPedidoDeEjemplo() {
-        val totales = DatosDemo.pedidoEjemplo().totales()
+        val totales = DatosIniciales.pedidoEjemplo().totales()
         // 9.990 + 9.990 + 7.990 + 2.490
         assertEquals(30460, totales.subtotal)
         assertEquals(0, totales.descuentoCantidad)        // 3 pizzas: no supera el umbral
@@ -98,7 +98,7 @@ class LogicaPizzeriaTest {
 
     @Test
     fun asignacionDeRepartidorYNotificacion() {
-        val pedido = DatosDemo.pedidoEjemplo()
+        val pedido = DatosIniciales.pedidoEjemplo()
         val repartidores = listOf(
             Repartidor("Luis Rojas", "9 8765 4321", "luis.r@gmail.com", distanciaKm = 3.5),
             Repartidor("Marta Vidal", null, "marta@pizzeria.cl", distanciaKm = 1.2)

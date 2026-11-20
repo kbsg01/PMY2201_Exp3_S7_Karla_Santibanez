@@ -1,4 +1,4 @@
-package com.example.pizzeriaapp.model
+package com.example.pizzeriaapp.datos.modelo
 
 enum class Categoria(val etiqueta: String) {
     PIZZA("Pizza"),

@@ -1,9 +1,9 @@
-package com.example.pizzeriaapp.domain
+package com.example.pizzeriaapp.datos.logica
 
-import com.example.pizzeriaapp.model.EstadoPedido
-import com.example.pizzeriaapp.model.Pedido
-import com.example.pizzeriaapp.model.Repartidor
-import com.example.pizzeriaapp.util.formatearPesos
+import com.example.pizzeriaapp.datos.modelo.EstadoPedido
+import com.example.pizzeriaapp.datos.modelo.Pedido
+import com.example.pizzeriaapp.datos.modelo.Repartidor
+import com.example.pizzeriaapp.utilidades.formatearPesos
 import kotlin.math.roundToInt
 
 // Adaptación a Android: estas funciones devuelven texto en lugar de imprimir en consola (println),

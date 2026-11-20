@@ -1,7 +1,7 @@
-package com.example.pizzeriaapp.model
+package com.example.pizzeriaapp.datos.modelo
 
-import com.example.pizzeriaapp.domain.Totales
-import com.example.pizzeriaapp.domain.calcularTotales
+import com.example.pizzeriaapp.datos.logica.Totales
+import com.example.pizzeriaapp.datos.logica.calcularTotales
 import java.time.LocalDate
 
 class Pedido(

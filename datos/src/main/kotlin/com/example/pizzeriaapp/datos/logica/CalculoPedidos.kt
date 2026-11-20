@@ -1,7 +1,7 @@
-package com.example.pizzeriaapp.domain
+package com.example.pizzeriaapp.datos.logica
 
-import com.example.pizzeriaapp.model.Categoria
-import com.example.pizzeriaapp.model.Pedido
+import com.example.pizzeriaapp.datos.modelo.Categoria
+import com.example.pizzeriaapp.datos.modelo.Pedido
 import java.time.LocalDate
 import kotlin.math.roundToInt
 

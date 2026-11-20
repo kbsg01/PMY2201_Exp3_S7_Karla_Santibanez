@@ -1,4 +1,4 @@
-package com.example.pizzeriaapp.data
+package com.example.pizzeriaapp.datos.catalogo
 
 // Registro sin duplicados: el LinkedHashSet usa equals/hashCode de la entidad.
 // registrar() devuelve false cuando el elemento ya existía.

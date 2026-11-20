@@ -1,6 +1,6 @@
-package com.example.pizzeriaapp.data
+package com.example.pizzeriaapp.datos.catalogo
 
-import com.example.pizzeriaapp.model.Pedido
+import com.example.pizzeriaapp.datos.modelo.Pedido
 
 // Ingrediente que falta para un pedido
 data class Faltante(val ingrediente: String, val requerido: Int, val disponible: Int) {
