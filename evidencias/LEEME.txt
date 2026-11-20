@@ -1,0 +1,8 @@
+Guarda en esta carpeta las tres capturas de pantalla que pide la actividad:
+
+1-android-studio-instalado.png   Android Studio abierto con el proyecto PizzeriaApp (o Help > About)
+2-avd-en-funcionamiento.png      Emulador Pixel 4 (API 31 o superior) encendido
+3-app-ejecutandose.png           La app en el emulador con el mensaje
+                                 "Bienvenidos a la mejor pizzería de la ciudad"
+
+Luego comprime la carpeta PizzeriaApp completa en un ZIP o RAR y envíala.
