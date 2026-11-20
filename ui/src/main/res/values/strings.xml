@@ -1,13 +1,35 @@
 <resources>
     <string name="app_name">PizzeriaApp</string>
     <string name="mensaje_bienvenida">Bienvenidos a la mejor pizzería de la ciudad</string>
-    <string name="titulo_menu">Nuestro menú</string>
-    <string name="titulo_pedido_ejemplo">Pedido de ejemplo</string>
-    <string name="etiqueta_subtotal">Subtotal</string>
-    <string name="etiqueta_descuentos">Descuentos</string>
-    <string name="etiqueta_iva">IVA (19%)</string>
-    <string name="etiqueta_total">Total</string>
-    <string name="etiqueta_promocion">%1$s (%2$d%%)</string>
+
+    <!-- Resumen (Paso 5) -->
+    <string name="titulo_resumen">Resumen del sistema</string>
+    <string name="etiqueta_total_clientes">Clientes registrados</string>
+    <string name="etiqueta_total_pedidos">Pedidos realizados</string>
+    <string name="etiqueta_ultimo_cliente">Último cliente registrado</string>
+    <string name="sin_clientes">Aún no hay clientes</string>
+
+    <!-- Formulario de clientes -->
+    <string name="titulo_registrar_cliente">Registrar cliente</string>
+    <string name="campo_nombre">Nombre</string>
+    <string name="campo_telefono">Teléfono</string>
+    <string name="campo_correo">Correo electrónico</string>
+    <string name="boton_registrar_cliente">Registrar cliente</string>
+
+    <!-- Formulario de pedidos -->
+    <string name="titulo_nuevo_pedido">Nuevo pedido</string>
+    <string name="etiqueta_elige_cliente">Cliente</string>
+    <string name="etiqueta_total_estimado">Total estimado (con descuentos e IVA)</string>
+    <string name="boton_registrar_pedido">Registrar pedido</string>
+    <string name="accion_restar">Quitar una unidad de %1$s</string>
+    <string name="accion_sumar">Agregar una unidad de %1$s</string>
+
+    <!-- Listados -->
+    <string name="titulo_clientes">Clientes</string>
+    <string name="titulo_pedidos">Pedidos</string>
+    <string name="sin_pedidos">Todavía no se registran pedidos.</string>
+    <string name="etiqueta_pedidos_cliente">%1$d pedido(s)</string>
+    <string name="etiqueta_numero_pedido">Pedido N° %1$d</string>
     <string name="etiqueta_cliente">Cliente: %1$s</string>
     <string name="etiqueta_estado">Estado: %1$s</string>
 </resources>
