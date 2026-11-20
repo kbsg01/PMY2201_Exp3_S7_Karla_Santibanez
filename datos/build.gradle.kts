@@ -1,6 +1,7 @@
 // Módulo de datos: entidades (Cliente, Producto, Pedido), reglas de negocio (costos, descuentos,
 // inventario) y el repositorio. Kotlin puro: no depende de Android y se prueba en la JVM.
 plugins {
+    `java-library`
     alias(libs.plugins.kotlin.jvm)
 }
 

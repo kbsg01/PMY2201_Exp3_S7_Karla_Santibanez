@@ -20,4 +20,10 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PizzeriaApp"
-include(":app")
+// Estructura modular:
+//  :ui          -> aplicación Android (Jetpack Compose, ViewModel, LiveData)
+//  :datos       -> entidades, reglas de negocio y repositorio (Kotlin puro + corrutinas)
+//  :utilidades  -> validaciones, formato y manejo de errores (Kotlin puro)
+include(":ui")
+include(":datos")
+include(":utilidades")

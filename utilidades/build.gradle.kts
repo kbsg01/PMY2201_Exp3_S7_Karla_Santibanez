@@ -1,6 +1,7 @@
 // Módulo de utilidades: funciones generales (validaciones, formato y manejo de errores).
 // Es Kotlin puro (sin dependencias de Android), por lo que se reutiliza y se prueba en la JVM.
 plugins {
+    `java-library`
     alias(libs.plugins.kotlin.jvm)
 }
 

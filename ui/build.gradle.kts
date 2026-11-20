@@ -43,7 +43,18 @@ android {
 }
 
 dependencies {
+    // Dependencias entre módulos: la UI accede a los datos (y, a través de ellos, a las utilidades)
+    implementation(project(":datos"))
+    implementation(project(":utilidades"))
+
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+
+    // ViewModel, LiveData y su integración con Compose (observeAsState)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.livedata.ktx)
+    implementation(libs.androidx.runtime.livedata)
+    // Corrutinas: viewModelScope y Dispatchers.Main en Android
+    implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
