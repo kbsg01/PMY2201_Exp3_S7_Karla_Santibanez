@@ -1,73 +1,102 @@
-# PizzeriaApp – Configurando Android Studio (PMY2201, Semana 4)
+# PizzeriaApp – Integrando Kotlin en Android Studio (PMY2201, Semana 5)
 
-Proyecto Android (plantilla **Empty Activity**, Kotlin + Jetpack Compose) que traslada al entorno móvil la lógica de la pizzería desarrollada en las semanas 1 a 3.
+La lógica Kotlin de la pizzería (semanas 1 a 4) se integra al proyecto Android como un **sistema
+modular gestionado con Gradle**. La pantalla inicial (Jetpack Compose) muestra un **resumen que se
+actualiza en vivo** al registrar clientes y pedidos.
 
-Al ejecutar, la pantalla muestra el mensaje **«Bienvenidos a la mejor pizzería de la ciudad»**, el menú y un pedido de ejemplo cuyos totales se calculan con la lógica importada.
+> **Nota sobre el caso:** las instrucciones de la semana 5 mencionan una veterinaria («mascotas, dueños
+> y consultas»), pero el objetivo, los requerimientos y la pauta piden gestionar **Cliente, Producto y
+> Pedido**. Se mantiene el caso de la pizzería desarrollado desde la semana 1, que usa exactamente esas
+> tres entidades.
 
-## Configuración del proyecto
-
-| Parámetro | Valor |
-|---|---|
-| Nombre | PizzeriaApp |
-| Plantilla | Empty Activity (Compose) |
-| Lenguaje | Kotlin 2.0.21 |
-| Minimum SDK | API 21 (Android 5.0) |
-| Compile / Target SDK | API 35 |
-| Android Gradle Plugin / Gradle | 8.7.3 / 8.9 |
-| Paquete | `com.example.pizzeriaapp` |
-
-## Cómo abrirlo y ejecutarlo
-
-1. En Android Studio: **File > Open** y selecciona la carpeta `PizzeriaApp`.
-2. Espera a que termine la sincronización de Gradle. Si Android Studio ofrece instalar el SDK de API 35, acepta. Si ofrece actualizar el Android Gradle Plugin, puedes omitirlo.
-3. Crea el dispositivo virtual: **Device Manager > Create Virtual Device > Pixel 4**, con una imagen de sistema API 31 o superior.
-4. Selecciona el emulador y presiona **Run 'app'** (Shift + F10).
-5. Pruebas unitarias de la lógica: clic derecho sobre `LogicaPizzeriaTest` > **Run**, o `gradlew.bat test` en la terminal.
-
-## Organización en paquetes
+## Módulos
 
 ```
-com.example.pizzeriaapp
-├── MainActivity.kt        # Activity, Greeting y pantalla inicial (Compose)
-├── model/                 # Entidades del dominio
-│   ├── Producto.kt
-│   ├── Pedido.kt
-│   ├── Usuario.kt         # Usuario, Cliente y Repartidor
-│   ├── Categoria.kt
-│   └── EstadoPedido.kt
-├── domain/                # Reglas de negocio
-│   ├── CalculoPedidos.kt  # Descuentos, IVA y totales
-│   ├── GestionPedidos.kt  # Repartidores, notificaciones, reporte y resumen
-│   └── Promociones.kt     # Anotación @Promocionable
-├── data/                  # Datos y colecciones
-│   ├── Menu.kt            # Pizzas, bebida e ingredientes
-│   ├── Inventario.kt      # Stock y validación de pedidos
-│   ├── RegistroUnico.kt   # Registro sin duplicados
-│   └── DatosDemo.kt       # Datos de ejemplo de la pantalla inicial
-├── util/                  # Validaciones (Regex, rangos) y formato de precios
-└── ui/theme/              # Tema Material 3 de la plantilla
+PizzeriaApp
+├── settings.gradle.kts        # include(":ui", ":datos", ":utilidades")
+├── gradle/libs.versions.toml  # versiones centralizadas
+├── ui/                        # Aplicación Android: Compose, ViewModel, LiveData, MainActivity
+├── datos/                     # Cliente, Producto, Pedido, cálculos, inventario y repositorio (corrutinas)
+└── utilidades/                # Validaciones, formato de precios y manejo de errores (Resultado)
 ```
 
-## Adaptaciones al entorno Android
+```mermaid
+flowchart LR
+  UI[":ui<br>MainActivity · Compose · ViewModel"] --> DATOS[":datos<br>modelo · lógica · repositorio"]
+  UI --> UTIL[":utilidades<br>validaciones · formato · Resultado"]
+  DATOS -->|api| UTIL
+```
 
-| Semana 3 (consola JVM) | Semana 4 (Android) | Motivo |
+| Módulo | Tipo | Contenido | Dependencias |
+|---|---|---|---|
+| `:utilidades` | Kotlin/JVM | `Validaciones.kt` (Regex de correo, teléfono y nombre, rangos), `Formato.kt` (`$12.990`), `Resultado.kt` (`Exito`/`Error`, `intentar`) | — |
+| `:datos` | Kotlin/JVM | `modelo/` (Cliente, Producto, Pedido…), `logica/` (descuentos, IVA, promociones), `catalogo/` (menú, inventario, registro sin duplicados), `repositorio/` (`RepositorioPizzeria`, `ResumenSistema`) | `api(:utilidades)`, `kotlinx-coroutines-core` |
+| `:ui` | Android application | `MainActivity`, `PizzeriaViewModel`, `ui/pantallas` (PantallaInicio, Formularios), `ui/theme` | `:datos`, `:utilidades`, Compose BOM, Material 3, `lifecycle-viewmodel-compose`, `lifecycle-livedata-ktx`, `runtime-livedata`, `kotlinx-coroutines-android` |
+
+`:datos` y `:utilidades` son Kotlin puro: no dependen de Android, se reutilizan y se prueban en la JVM sin emulador.
+
+## Flujo de datos (lógica ↔ interfaz)
+
+```mermaid
+sequenceDiagram
+  participant P as PantallaInicio (Compose)
+  participant VM as PizzeriaViewModel
+  participant R as RepositorioPizzeria (:datos)
+  P->>VM: registrarCliente(nombre, teléfono, correo)
+  VM->>R: viewModelScope.launch { registrarCliente(...) }
+  R-->>R: withContext(Dispatchers.IO) + validación (:utilidades)
+  R-->>VM: Resultado.Exito(EstadoSistema) / Resultado.Error(mensajes)
+  VM-->>P: LiveData estado / resumen / aviso
+  P-->>P: observeAsState() → recomposición del resumen
+```
+
+1. `MainActivity` obtiene el ViewModel con `by viewModels()` y se lo entrega a `PantallaInicio`.
+2. El ViewModel lanza cada operación en `viewModelScope` (**corrutinas**). El repositorio trabaja en
+   `Dispatchers.IO`, simula la latencia de una base de datos y protege los datos con un `Mutex`.
+3. El resultado se publica en **LiveData** (`estado`, `resumen` derivado con `map`, `cargando`, `aviso`).
+4. Compose observa con `observeAsState()`: al registrar un cliente o un pedido, el resumen cambia solo.
+
+## Mensaje de resumen (Paso 5)
+
+La tarjeta superior muestra:
+
+- **Clientes registrados** (parte con 2 clientes de ejemplo).
+- **Pedidos realizados**.
+- **Último cliente registrado**.
+
+y el texto `Clientes registrados: N · Pedidos realizados: M · Último cliente: X`.
+Se actualiza al usar los formularios **Registrar cliente** y **Nuevo pedido**.
+
+Validaciones y errores que se pueden demostrar:
+
+- Nombre, teléfono o correo inválidos → se listan los errores bajo el formulario.
+- Correo ya registrado → «Ya existe un cliente con el correo…».
+- Pedido sin productos → «Agrega al menos un producto al pedido.»
+- Ingredientes insuficientes (por ejemplo, 3 pizzas Veggie: solo hay aceitunas para 2) → pasos de reabastecimiento.
+
+## Cómo ejecutar
+
+1. Android Studio: **File > Open** → carpeta `PizzeriaApp`. Esperar la sincronización de Gradle.
+2. En la barra superior elegir la configuración **ui** y un AVD (Pixel 4, API 31 o superior).
+3. **Run** (Shift + F10).
+4. Pruebas unitarias (JVM): `gradlew.bat :utilidades:test :datos:test`, o clic derecho sobre la carpeta
+   `test` de cada módulo > **Run Tests**.
+
+## Pruebas
+
+| Clase | Módulo | Qué valida |
 |---|---|---|
-| Un solo paquete `pizzeria` | Paquetes `model`, `domain`, `data` y `util` | La actividad pide organizar las clases en paquetes |
-| `println()` en `Repartidor`, `notificarEstado`, `imprimirReporte`, inventario y registro | Las funciones devuelven `String`, listas o un resultado (`ResultadoPedido`) | En Android no hay consola; la interfaz decide cómo mostrar cada mensaje |
-| `pedirHasta()` con `readln()` | Se elimina; quedan las funciones de validación (`esCorreoValido`, `formatearTelefono`, `validarCantidad`) | La entrada de datos se hará con campos de formulario |
-| `Main.kt` con la demostración por consola | `MainActivity.kt` y `DatosDemo.kt` | El punto de entrada es la Activity |
-| `Reflection.kt` con `kotlin-reflect` | Se omite; `@Promocionable` se lee con reflection de Java | Evita sumar una librería pesada al APK; era una demostración de consola |
-| `java.time.LocalDate` directo | *Core library desugaring* activado en `app/build.gradle.kts` | `java.time` existe de forma nativa desde API 26 y el mínimo es API 21 |
+| `UtilidadesTest` | `:utilidades` | Formato de pesos, teléfonos, nombres, errores de cliente, `Resultado` |
+| `LogicaPizzeriaTest` | `:datos` | Totales, descuentos, promociones (@Promocionable), igualdad, inventario, repartidores |
+| `RepositorioPizzeriaTest` | `:datos` | Resumen inicial y actualización dinámica, validaciones, stock, 20 registros concurrentes |
 
-El resto de la lógica (igualdad de `Producto` y `Cliente`, operador `+` de `Pedido`, desestructuración, descuentos, IVA, inventario) se mantiene sin cambios.
+Resultado de la última ejecución: ver `evidencias/pruebas-unitarias.txt` (16 pruebas, 0 fallas).
 
-## Cumplimiento de la pauta
+## Capturas solicitadas
 
-| Criterio | Evidencia |
-|---|---|
-| Instalación y configuración de Android Studio | Captura `evidencias/1-android-studio-instalado.png` |
-| Proyecto Empty Activity, Kotlin, SDK mínimo API 21 | `app/build.gradle.kts` (`minSdk = 21`), `settings.gradle.kts` (`rootProject.name = "PizzeriaApp"`) |
-| AVD configurado y en funcionamiento | Captura `evidencias/2-avd-en-funcionamiento.png` |
-| Lógica previa integrada y organizada en paquetes | Paquetes `model`, `domain`, `data` y `util`; pruebas en `LogicaPizzeriaTest` |
-| Aplicación ejecutándose con el mensaje de bienvenida | `Greeting()` en `MainActivity.kt`; captura `evidencias/3-app-ejecutandose.png` |
-| Documentación y entrega comprimida | Carpeta `evidencias/` con las tres capturas; proyecto en ZIP o RAR |
+Ver `evidencias/LEEME.txt`.
+
+## Versionamiento
+
+Repositorio Git local: rama `main` con el proyecto de la semana 4 y rama `feat/modularizacion-s5`
+con los cambios de esta semana en commits atómicos (Conventional Commits).
