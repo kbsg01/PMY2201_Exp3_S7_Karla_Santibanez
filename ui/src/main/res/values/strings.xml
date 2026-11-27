@@ -25,11 +25,33 @@
     <string name="accion_sumar">Agregar una unidad de %1$s</string>
 
     <!-- Listados -->
-    <string name="titulo_clientes">Clientes</string>
     <string name="titulo_pedidos">Pedidos</string>
     <string name="sin_pedidos">Todavía no se registran pedidos.</string>
     <string name="etiqueta_pedidos_cliente">%1$d pedido(s)</string>
     <string name="etiqueta_numero_pedido">Pedido N° %1$d</string>
     <string name="etiqueta_cliente">Cliente: %1$s</string>
     <string name="etiqueta_estado">Estado: %1$s</string>
+
+    <!-- Navegación y menú desplegable (semana 6) -->
+    <string name="menu_inicio">Inicio</string>
+    <string name="menu_clientes">Gestión de clientes</string>
+    <string name="menu_productos">Productos</string>
+    <string name="menu_pedidos">Pedidos</string>
+    <string name="accion_abrir_menu">Abrir menú</string>
+    <string name="accion_volver">Volver al inicio</string>
+    <string name="pantalla_actual">Pantalla actual</string>
+
+    <!-- Pantalla de inicio -->
+    <string name="boton_generar_resumen">Generar resumen</string>
+    <string name="titulo_accesos">Accesos rápidos</string>
+    <string name="descripcion_clientes">Registrar clientes y ver el listado</string>
+    <string name="descripcion_productos">Menú con precios e inventario disponible</string>
+    <string name="descripcion_pedidos">Registrar pedidos y revisar su estado</string>
+
+    <!-- Pantallas de gestión -->
+    <string name="titulo_clientes_registrados">Clientes registrados (%1$d)</string>
+    <string name="titulo_menu">Menú</string>
+    <string name="titulo_inventario">Inventario de ingredientes</string>
+    <string name="inventario_vacio">Cargando inventario…</string>
+    <string name="etiqueta_unidades">%1$d unidades</string>
 </resources>
