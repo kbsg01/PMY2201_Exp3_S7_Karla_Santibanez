@@ -15,17 +15,9 @@ data class ResumenSistema(
 
     companion object {
         val VACIO = ResumenSistema(0, 0, null)
+
+        // El resumen se obtiene siempre a partir de los datos actuales (no se guarda aparte)
+        fun de(clientes: List<Cliente>, pedidos: List<Pedido>) =
+            ResumenSistema(clientes.size, pedidos.size, clientes.lastOrNull()?.nombre)
     }
-}
-
-// Copia inmutable del estado del sistema que se entrega a la interfaz.
-data class EstadoSistema(
-    val clientes: List<Cliente>,
-    val pedidos: List<Pedido>,
-    val inventario: Map<String, Int>
-) {
-    val resumen: ResumenSistema
-        get() = ResumenSistema(clientes.size, pedidos.size, clientes.lastOrNull()?.nombre)
-
-    fun pedidosDe(cliente: Cliente): Int = pedidos.count { it.cliente == cliente }
 }
