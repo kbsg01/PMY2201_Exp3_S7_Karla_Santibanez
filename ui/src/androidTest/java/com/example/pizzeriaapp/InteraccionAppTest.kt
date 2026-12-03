@@ -3,36 +3,49 @@ package com.example.pizzeriaapp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.pizzeriaapp.di.ContenedorApp
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-// Pruebas en el emulador de las funcionalidades de la semana 6: Fade In inicial, menú desplegable,
-// navegación entre pantallas y notificaciones de progreso conectadas al módulo :datos.
+// Pruebas de integración en el emulador (Vista + ViewModels + Modelo reales): Fade In inicial,
+// menú desplegable, navegación, notificaciones de progreso y registros que cruzan pantallas.
 @RunWith(AndroidJUnit4::class)
 class InteraccionAppTest {
 
     @get:Rule
-    val regla = createAndroidComposeRule<MainActivity>()
+    val regla = createEmptyComposeRule()
 
-    // Espera a que termine la carga inicial ("Cargando datos...") antes de cada prueba.
+    private lateinit var escenario: ActivityScenario<MainActivity>
+
+    // Cada prueba parte con los datos iniciales: se reinicia el contenedor antes de abrir la app
+    // y se espera a que termine la carga inicial ("Cargando datos...").
     @Before
-    fun esperarCargaInicial() {
+    fun abrirApp() {
+        ContenedorApp.reiniciar()
+        escenario = ActivityScenario.launch(MainActivity::class.java)
         regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
     }
+
+    @After
+    fun cerrarApp() = escenario.close()
 
     // Opción del menú desplegable (se busca dentro del popup para no confundirla con otros textos)
     private fun opcionDelMenu(texto: String) = regla.onNode(hasText(texto) and hasAnyAncestor(isPopup()))
@@ -109,5 +122,65 @@ class InteraccionAppTest {
         regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
         regla.onNodeWithText("Clientes registrados: 2 · Pedidos realizados: 1 · Último cliente: Diego Fuentes")
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun clienteRegistradoApareceEnPedidosYEnElResumen() {
+        regla.onNodeWithContentDescription("Abrir menú").performClick()
+        opcionDelMenu("Gestión de clientes").performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+
+        regla.onNodeWithText("Nombre").performTextInput("Camila Rojas")
+        regla.onNodeWithText("Teléfono").performTextInput("+56 9 1234 5678")
+        regla.onNodeWithText("Correo electrónico").performTextInput("camila.rojas@duocuc.cl")
+        regla.onNodeWithText("Registrar cliente").performScrollTo().performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+        regla.onNodeWithText("Clientes registrados (3)").assertExists()
+
+        // RegistroViewModel comparte el repositorio: la clienta aparece como opción en Pedidos
+        regla.onNodeWithContentDescription("Abrir menú").performClick()
+        opcionDelMenu("Pedidos").performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+        regla.onNodeWithText("Camila Rojas").assertIsDisplayed()
+
+        // MainViewModel recalcula el resumen al volver al inicio
+        regla.onNodeWithContentDescription("Volver al inicio").performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+        regla.onNodeWithText("Clientes registrados: 3 · Pedidos realizados: 0 · Último cliente: Camila Rojas")
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun erroresDeValidacionSeMuestranYElFormularioConservaLoEscrito() {
+        regla.onNodeWithText("Gestión de clientes").performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+
+        regla.onNodeWithText("Nombre").performTextInput("Ana Morales")
+        regla.onNodeWithText("Teléfono").performTextInput("+56 9 1111 2222")
+        regla.onNodeWithText("Correo electrónico").performTextInput("ana.morales@gmail.com")
+        regla.onNodeWithText("Registrar cliente").performScrollTo().performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+
+        regla.onNodeWithText("Ya existe un cliente con el correo ana.morales@gmail.com.").assertIsDisplayed()
+        // Lo escrito sigue en el formulario (el estado vive en RegistroViewModel)
+        regla.onNode(hasSetTextAction() and hasText("ana.morales@gmail.com")).assertExists()
+    }
+
+    @Test
+    fun productosMuestraElInventarioDescontadoDespuesDeUnPedido() {
+        regla.onNodeWithContentDescription("Abrir menú").performClick()
+        opcionDelMenu("Pedidos").performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+        regla.onNodeWithContentDescription("Agregar una unidad de Pepperoni").performScrollTo().performClick()
+        regla.onNodeWithContentDescription("Agregar una unidad de Pepperoni").performClick()
+        regla.onNodeWithText("Registrar pedido").performScrollTo().performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+
+        regla.onNodeWithContentDescription("Abrir menú").performClick()
+        opcionDelMenu("Productos").performClick()
+        regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
+        // Pepperoni bajó de 8 a 6 (ahora hay dos ingredientes con 6: pepperoni y piña; con 8 solo queda jamón)
+        regla.onAllNodesWithText("6 unidades").assertCountEquals(2)
+        regla.onAllNodesWithText("8 unidades").assertCountEquals(1)
     }
 }
