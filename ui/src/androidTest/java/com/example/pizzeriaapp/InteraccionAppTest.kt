@@ -3,6 +3,7 @@ package com.example.pizzeriaapp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -49,6 +50,9 @@ class InteraccionAppTest {
 
     // Opción del menú desplegable (se busca dentro del popup para no confundirla con otros textos)
     private fun opcionDelMenu(texto: String) = regla.onNode(hasText(texto) and hasAnyAncestor(isPopup()))
+
+    // El título de la tarjeta y el botón comparten el texto "Registrar cliente"; se elige el que es clicable.
+    private fun botonRegistrarCliente() = regla.onNode(hasText("Registrar cliente") and hasClickAction())
 
     private fun existeProgreso() =
         regla.onAllNodes(hasTestTag("notificacion-progreso")).fetchSemanticsNodes().isNotEmpty()
@@ -133,7 +137,7 @@ class InteraccionAppTest {
         regla.onNodeWithText("Nombre").performTextInput("Camila Rojas")
         regla.onNodeWithText("Teléfono").performTextInput("+56 9 1234 5678")
         regla.onNodeWithText("Correo electrónico").performTextInput("camila.rojas@duocuc.cl")
-        regla.onNodeWithText("Registrar cliente").performScrollTo().performClick()
+        botonRegistrarCliente().performScrollTo().performClick()
         regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
         regla.onNodeWithText("Clientes registrados (3)").assertExists()
 
@@ -158,7 +162,7 @@ class InteraccionAppTest {
         regla.onNodeWithText("Nombre").performTextInput("Ana Morales")
         regla.onNodeWithText("Teléfono").performTextInput("+56 9 1111 2222")
         regla.onNodeWithText("Correo electrónico").performTextInput("ana.morales@gmail.com")
-        regla.onNodeWithText("Registrar cliente").performScrollTo().performClick()
+        botonRegistrarCliente().performScrollTo().performClick()
         regla.waitUntil(timeoutMillis = 5_000) { !existeProgreso() }
 
         regla.onNodeWithText("Ya existe un cliente con el correo ana.morales@gmail.com.").assertIsDisplayed()
