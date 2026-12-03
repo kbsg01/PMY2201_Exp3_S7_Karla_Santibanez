@@ -54,16 +54,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.pizzeriaapp.Aviso
-import com.example.pizzeriaapp.MensajesCarga
-import com.example.pizzeriaapp.Pantalla
-import com.example.pizzeriaapp.PizzeriaViewModel
 import com.example.pizzeriaapp.R
-import com.example.pizzeriaapp.datos.modelo.Producto
-import com.example.pizzeriaapp.datos.repositorio.DatosIniciales
-import com.example.pizzeriaapp.datos.repositorio.EstadoSistema
 import com.example.pizzeriaapp.datos.repositorio.ResumenSistema
+import com.example.pizzeriaapp.ui.navegacion.MensajesCarga
+import com.example.pizzeriaapp.ui.navegacion.Pantalla
 import com.example.pizzeriaapp.ui.theme.PizzeriaAppTheme
+import com.example.pizzeriaapp.viewmodel.Aviso
+import com.example.pizzeriaapp.viewmodel.ConsultaViewModel
+import com.example.pizzeriaapp.viewmodel.MainViewModel
+import com.example.pizzeriaapp.viewmodel.RegistroViewModel
 
 // Duraciones de las transiciones (ms). El Fade Out es más corto para que la pantalla nueva no espere.
 const val DURACION_FADE_IN = 600
@@ -85,52 +84,63 @@ fun Pantalla.icono(): ImageVector = when (this) {
     Pantalla.PEDIDOS -> Icons.Filled.ShoppingCart
 }
 
-// Punto de entrada de la interfaz: observa los LiveData del ViewModel y delega el dibujo a ContenidoApp.
+// Punto de entrada de la Vista: observa los ViewModels y arma la pantalla actual.
+// Cada pantalla recibe solo el ViewModel que le corresponde.
 @Composable
-fun AppPizzeria(viewModel: PizzeriaViewModel) {
-    val pantalla by viewModel.pantalla.observeAsState(Pantalla.INICIO)
-    val estado by viewModel.estado.observeAsState()
-    val resumen by viewModel.resumen.observeAsState(ResumenSistema.VACIO)
-    val mensajeCarga by viewModel.mensajeCarga.observeAsState()
-    val aviso by viewModel.aviso.observeAsState()
+fun AppPizzeria(
+    mainViewModel: MainViewModel,
+    registroViewModel: RegistroViewModel,
+    consultaViewModel: ConsultaViewModel
+) {
+    val pantalla by mainViewModel.pantalla.observeAsState(Pantalla.INICIO)
+    val cargaInicio by mainViewModel.mensajeCarga.observeAsState()
+    val cargaRegistro by registroViewModel.mensajeCarga.observeAsState()
+    val cargaConsulta by consultaViewModel.mensajeCarga.observeAsState()
+    val aviso by registroViewModel.aviso.observeAsState()
+
+    // Al entrar a una pantalla se le pide a su ViewModel que cargue los datos (evento de la Vista)
+    LaunchedEffect(pantalla) {
+        when (pantalla) {
+            Pantalla.INICIO -> Unit // MainViewModel ya actualiza el resumen al volver al inicio
+            Pantalla.CLIENTES -> registroViewModel.cargar(MensajesCarga.CARGANDO_CLIENTES)
+            Pantalla.PEDIDOS -> registroViewModel.cargar(MensajesCarga.CARGANDO_PEDIDOS)
+            Pantalla.PRODUCTOS -> consultaViewModel.cargar()
+        }
+    }
 
     ContenidoApp(
         pantalla = pantalla,
-        estado = estado,
-        resumen = resumen,
-        mensajeCarga = mensajeCarga,
-        aviso = aviso,
-        menu = viewModel.menu,
-        onNavegar = viewModel::navegarA,
-        onGenerarResumen = viewModel::generarResumen,
-        onRegistrarCliente = viewModel::registrarCliente,
-        onRegistrarPedido = viewModel::registrarPedido,
-        onDescartarAviso = viewModel::descartarAviso
-    )
+        mensajeCarga = cargaInicio ?: cargaRegistro ?: cargaConsulta,
+        avisoExito = aviso?.takeIf { !it.esError },
+        onNavegar = mainViewModel::navegarA,
+        onDescartarAviso = registroViewModel::descartarAviso
+    ) { destino ->
+        when (destino) {
+            Pantalla.INICIO -> PantallaInicio(mainViewModel, onNavegar = mainViewModel::navegarA)
+            Pantalla.CLIENTES -> PantallaClientes(registroViewModel)
+            Pantalla.PRODUCTOS -> PantallaProductos(consultaViewModel)
+            Pantalla.PEDIDOS -> PantallaPedidos(registroViewModel)
+        }
+    }
 }
 
-// Versión sin ViewModel (recibe datos y eventos): se puede previsualizar y probar por separado.
+// Estructura común (barra, menú, transiciones y progreso). No sabe nada de los datos:
+// recibe la pantalla actual y dibuja su contenido dentro de un AnimatedVisibility.
 @Composable
 fun ContenidoApp(
     pantalla: Pantalla,
-    estado: EstadoSistema?,
-    resumen: ResumenSistema,
     mensajeCarga: String?,
-    aviso: Aviso?,
-    menu: List<Producto>,
+    avisoExito: Aviso?,
     onNavegar: (Pantalla) -> Unit,
-    onGenerarResumen: () -> Unit,
-    onRegistrarCliente: (String, String, String, () -> Unit) -> Unit,
-    onRegistrarPedido: (String, Map<String, Int>, () -> Unit) -> Unit,
-    onDescartarAviso: () -> Unit
+    onDescartarAviso: () -> Unit,
+    contenido: @Composable (Pantalla) -> Unit
 ) {
     val snackbar = remember { SnackbarHostState() }
-    val cargando = mensajeCarga != null
 
     // Los avisos de éxito se muestran como Snackbar; los errores quedan junto a su formulario.
-    LaunchedEffect(aviso) {
-        if (aviso != null && !aviso.esError) {
-            snackbar.showSnackbar(aviso.lineas.joinToString("\n"))
+    LaunchedEffect(avisoExito) {
+        if (avisoExito != null) {
+            snackbar.showSnackbar(avisoExito.lineas.joinToString("\n"))
             onDescartarAviso()
         }
     }
@@ -162,28 +172,7 @@ fun ContenidoApp(
                     label = "pantalla-${destino.name.lowercase()}",
                     modifier = Modifier.testTag("pantalla-${destino.name.lowercase()}")
                 ) {
-                    when (destino) {
-                        Pantalla.INICIO -> ContenidoInicio(
-                            resumen = resumen,
-                            cargando = cargando,
-                            onNavegar = onNavegar,
-                            onGenerarResumen = onGenerarResumen
-                        )
-                        Pantalla.CLIENTES -> ContenidoClientes(
-                            estado = estado,
-                            cargando = cargando,
-                            aviso = aviso,
-                            onRegistrarCliente = onRegistrarCliente
-                        )
-                        Pantalla.PRODUCTOS -> ContenidoProductos(menu = menu, inventario = estado?.inventario.orEmpty())
-                        Pantalla.PEDIDOS -> ContenidoPedidos(
-                            estado = estado,
-                            menu = menu,
-                            cargando = cargando,
-                            aviso = aviso,
-                            onRegistrarPedido = onRegistrarPedido
-                        )
-                    }
+                    contenido(destino)
                 }
             }
 
@@ -292,20 +281,20 @@ fun NotificacionProgreso(mensaje: String?, modifier: Modifier = Modifier) {
 @Preview(showBackground = true, heightDp = 900)
 @Composable
 private fun ContenidoAppPreview() {
-    val estado = EstadoSistema(DatosIniciales.clientes(), emptyList(), DatosIniciales.inventario())
     PizzeriaAppTheme(dynamicColor = false) {
         ContenidoApp(
             pantalla = Pantalla.INICIO,
-            estado = estado,
-            resumen = estado.resumen,
             mensajeCarga = MensajesCarga.GENERANDO_RESUMEN,
-            aviso = null,
-            menu = DatosIniciales.menu,
+            avisoExito = null,
             onNavegar = {},
-            onGenerarResumen = {},
-            onRegistrarCliente = { _, _, _, _ -> },
-            onRegistrarPedido = { _, _, _ -> },
             onDescartarAviso = {}
-        )
+        ) {
+            ContenidoInicio(
+                resumen = ResumenSistema(2, 0, "Diego Fuentes"),
+                cargando = true,
+                onNavegar = {},
+                onGenerarResumen = {}
+            )
+        }
     }
 }

@@ -8,30 +8,89 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.example.pizzeriaapp.Aviso
-import com.example.pizzeriaapp.Origen
 import com.example.pizzeriaapp.R
-import com.example.pizzeriaapp.datos.modelo.Producto
-import com.example.pizzeriaapp.datos.repositorio.EstadoSistema
-import com.example.pizzeriaapp.utilidades.formatearPesos
+import com.example.pizzeriaapp.viewmodel.Aviso
+import com.example.pizzeriaapp.viewmodel.BorradorPedido
+import com.example.pizzeriaapp.viewmodel.ConsultaViewModel
+import com.example.pizzeriaapp.viewmodel.FilaClienteUi
+import com.example.pizzeriaapp.viewmodel.FormularioClienteUi
+import com.example.pizzeriaapp.viewmodel.Origen
+import com.example.pizzeriaapp.viewmodel.PedidoUi
+import com.example.pizzeriaapp.viewmodel.ProductoUi
+import com.example.pizzeriaapp.viewmodel.RegistroViewModel
+import com.example.pizzeriaapp.viewmodel.StockUi
+
+// Pantallas conectadas a su ViewModel: observan el estado y reenvían los eventos del usuario.
+// No tienen lógica: todo lo que dibujan llega ya preparado desde el ViewModel.
+
+@Composable
+fun PantallaClientes(viewModel: RegistroViewModel) {
+    val formulario by viewModel.formularioCliente.observeAsState(FormularioClienteUi())
+    val clientes by viewModel.listaClientes.observeAsState(emptyList())
+    val aviso by viewModel.aviso.observeAsState()
+    val mensajeCarga by viewModel.mensajeCarga.observeAsState()
+
+    ContenidoClientes(
+        formulario = formulario,
+        clientes = clientes,
+        error = aviso?.takeIf { it.esError && it.origen == Origen.CLIENTE },
+        cargando = mensajeCarga != null,
+        onCambiarNombre = viewModel::cambiarNombre,
+        onCambiarTelefono = viewModel::cambiarTelefono,
+        onCambiarCorreo = viewModel::cambiarCorreo,
+        onRegistrar = viewModel::registrarCliente
+    )
+}
+
+@Composable
+fun PantallaPedidos(viewModel: RegistroViewModel) {
+    val clientes by viewModel.listaClientes.observeAsState(emptyList())
+    val pedidos by viewModel.listaPedidos.observeAsState(emptyList())
+    val borrador by viewModel.borrador.observeAsState(BorradorPedido())
+    val aviso by viewModel.aviso.observeAsState()
+    val mensajeCarga by viewModel.mensajeCarga.observeAsState()
+
+    ContenidoPedidos(
+        clientes = clientes,
+        pedidos = pedidos,
+        productos = viewModel.productosDisponibles,
+        precios = viewModel.preciosProductos,
+        borrador = borrador,
+        error = aviso?.takeIf { it.esError && it.origen == Origen.PEDIDO },
+        cargando = mensajeCarga != null,
+        onElegirCliente = viewModel::elegirCliente,
+        onCambiarCantidad = viewModel::cambiarCantidad,
+        onRegistrar = viewModel::registrarPedido
+    )
+}
+
+@Composable
+fun PantallaProductos(viewModel: ConsultaViewModel) {
+    val inventario by viewModel.inventario.observeAsState(emptyList())
+    ContenidoProductos(menu = viewModel.menu, inventario = inventario)
+}
 
 // Gestión de clientes: formulario de registro y listado dinámico (el más reciente primero).
 @Composable
 fun ContenidoClientes(
-    estado: EstadoSistema?,
+    formulario: FormularioClienteUi,
+    clientes: List<FilaClienteUi>,
+    error: Aviso?,
     cargando: Boolean,
-    aviso: Aviso?,
-    onRegistrarCliente: (String, String, String, () -> Unit) -> Unit
+    onCambiarNombre: (String) -> Unit,
+    onCambiarTelefono: (String) -> Unit,
+    onCambiarCorreo: (String) -> Unit,
+    onRegistrar: () -> Unit
 ) {
-    val clientes = estado?.clientes.orEmpty()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -39,21 +98,23 @@ fun ContenidoClientes(
     ) {
         item {
             FormularioCliente(
+                formulario = formulario,
                 habilitado = !cargando,
-                error = aviso?.takeIf { it.esError && it.origen == Origen.CLIENTE },
-                onRegistrar = onRegistrarCliente
+                error = error,
+                onCambiarNombre = onCambiarNombre,
+                onCambiarTelefono = onCambiarTelefono,
+                onCambiarCorreo = onCambiarCorreo,
+                onRegistrar = onRegistrar
             )
         }
         item { TituloSeccion(stringResource(R.string.titulo_clientes_registrados, clientes.size)) }
-        items(clientes.asReversed(), key = { it.correo }) { cliente ->
-            FilaCliente(cliente, pedidos = estado?.pedidosDe(cliente) ?: 0)
-        }
+        items(clientes, key = { it.correo }) { cliente -> FilaCliente(cliente) }
     }
 }
 
 // Productos: el menú con precios e ingredientes y el stock actual del inventario.
 @Composable
-fun ContenidoProductos(menu: List<Producto>, inventario: Map<String, Int>) {
+fun ContenidoProductos(menu: List<ProductoUi>, inventario: List<StockUi>) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -63,10 +124,10 @@ fun ContenidoProductos(menu: List<Producto>, inventario: Map<String, Int>) {
         items(menu, key = { it.nombre }) { producto ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    FilaTexto(producto.nombre, formatearPesos(producto.precio), destacado = true)
-                    Text(producto.categoria.etiqueta, style = MaterialTheme.typography.labelMedium)
+                    FilaTexto(producto.nombre, producto.precio, destacado = true)
+                    Text(producto.categoria, style = MaterialTheme.typography.labelMedium)
                     if (producto.ingredientes.isNotEmpty()) {
-                        Text(producto.ingredientes.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+                        Text(producto.ingredientes, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -78,8 +139,8 @@ fun ContenidoProductos(menu: List<Producto>, inventario: Map<String, Int>) {
                     if (inventario.isEmpty()) {
                         Text(stringResource(R.string.inventario_vacio), style = MaterialTheme.typography.bodyMedium)
                     }
-                    inventario.forEach { (ingrediente, unidades) ->
-                        FilaTexto(ingrediente.replaceFirstChar { it.uppercase() }, stringResource(R.string.etiqueta_unidades, unidades))
+                    inventario.forEach { stock ->
+                        FilaTexto(stock.ingrediente, stringResource(R.string.etiqueta_unidades, stock.unidades))
                     }
                 }
             }
@@ -90,13 +151,17 @@ fun ContenidoProductos(menu: List<Producto>, inventario: Map<String, Int>) {
 // Pedidos: formulario para registrar un pedido y listado dinámico de los pedidos realizados.
 @Composable
 fun ContenidoPedidos(
-    estado: EstadoSistema?,
-    menu: List<Producto>,
+    clientes: List<FilaClienteUi>,
+    pedidos: List<PedidoUi>,
+    productos: List<String>,
+    precios: Map<String, String>,
+    borrador: BorradorPedido,
+    error: Aviso?,
     cargando: Boolean,
-    aviso: Aviso?,
-    onRegistrarPedido: (String, Map<String, Int>, () -> Unit) -> Unit
+    onElegirCliente: (String) -> Unit,
+    onCambiarCantidad: (String, Int) -> Unit,
+    onRegistrar: () -> Unit
 ) {
-    val pedidos = estado?.pedidos.orEmpty()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -104,19 +169,21 @@ fun ContenidoPedidos(
     ) {
         item {
             FormularioPedido(
-                clientes = estado?.clientes.orEmpty(),
-                menu = menu,
+                clientes = clientes,
+                productos = productos,
+                precios = precios,
+                borrador = borrador,
                 habilitado = !cargando,
-                error = aviso?.takeIf { it.esError && it.origen == Origen.PEDIDO },
-                onRegistrar = onRegistrarPedido
+                error = error,
+                onElegirCliente = onElegirCliente,
+                onCambiarCantidad = onCambiarCantidad,
+                onRegistrar = onRegistrar
             )
         }
         item { TituloSeccion(stringResource(R.string.titulo_pedidos)) }
         if (pedidos.isEmpty()) {
             item { Text(stringResource(R.string.sin_pedidos), style = MaterialTheme.typography.bodyMedium) }
         }
-        itemsIndexed(pedidos.asReversed()) { indice, pedido ->
-            TarjetaPedido(numero = pedidos.size - indice, pedido = pedido)
-        }
+        items(pedidos, key = { it.numero }) { pedido -> TarjetaPedido(pedido) }
     }
 }

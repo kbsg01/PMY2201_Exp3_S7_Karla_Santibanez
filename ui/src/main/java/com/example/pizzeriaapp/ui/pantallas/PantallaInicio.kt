@@ -19,7 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,14 +30,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.pizzeriaapp.Pantalla
 import com.example.pizzeriaapp.R
-import com.example.pizzeriaapp.datos.modelo.Cliente
-import com.example.pizzeriaapp.datos.modelo.Pedido
-import com.example.pizzeriaapp.datos.repositorio.DatosIniciales
 import com.example.pizzeriaapp.datos.repositorio.ResumenSistema
+import com.example.pizzeriaapp.ui.navegacion.Pantalla
 import com.example.pizzeriaapp.ui.theme.PizzeriaAppTheme
-import com.example.pizzeriaapp.utilidades.formatearPesos
+import com.example.pizzeriaapp.viewmodel.FilaClienteUi
+import com.example.pizzeriaapp.viewmodel.MainViewModel
+import com.example.pizzeriaapp.viewmodel.PedidoUi
+
+// Pantalla principal conectada a su ViewModel: solo observa el estado y reenvía los eventos.
+@Composable
+fun PantallaInicio(viewModel: MainViewModel, onNavegar: (Pantalla) -> Unit) {
+    val resumen by viewModel.resumen.observeAsState(ResumenSistema.VACIO)
+    val mensajeCarga by viewModel.mensajeCarga.observeAsState()
+    ContenidoInicio(
+        resumen = resumen,
+        cargando = mensajeCarga != null,
+        onNavegar = onNavegar,
+        onGenerarResumen = { viewModel.actualizarResumen() }
+    )
+}
 
 // Pantalla principal: bienvenida, resumen del sistema y accesos rápidos a las demás pantallas.
 @Composable
@@ -144,27 +157,23 @@ fun TituloSeccion(texto: String) {
 }
 
 @Composable
-fun FilaCliente(cliente: Cliente, pedidos: Int) {
+fun FilaCliente(cliente: FilaClienteUi) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
-            FilaTexto(cliente.nombre, stringResource(R.string.etiqueta_pedidos_cliente, pedidos), destacado = true)
-            Text(cliente.contacto(), style = MaterialTheme.typography.bodySmall)
+            FilaTexto(cliente.nombre, stringResource(R.string.etiqueta_pedidos_cliente, cliente.pedidos), destacado = true)
+            Text(cliente.contacto, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 @Composable
-fun TarjetaPedido(numero: Int, pedido: Pedido) {
-    val totales = remember(pedido) { pedido.totales() }
-    val detalle = remember(pedido) {
-        pedido.productos.groupingBy { it.nombre }.eachCount().entries.joinToString { (nombre, cantidad) -> "$cantidad x $nombre" }
-    }
+fun TarjetaPedido(pedido: PedidoUi) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            FilaTexto(stringResource(R.string.etiqueta_numero_pedido, numero), formatearPesos(totales.total), destacado = true)
-            Text(stringResource(R.string.etiqueta_cliente, pedido.nombreCliente()), style = MaterialTheme.typography.bodyMedium)
-            Text(detalle, style = MaterialTheme.typography.bodySmall)
-            Text(stringResource(R.string.etiqueta_estado, pedido.estado.etiqueta), style = MaterialTheme.typography.labelMedium)
+            FilaTexto(stringResource(R.string.etiqueta_numero_pedido, pedido.numero), pedido.total, destacado = true)
+            Text(stringResource(R.string.etiqueta_cliente, pedido.cliente), style = MaterialTheme.typography.bodyMedium)
+            Text(pedido.detalle, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.etiqueta_estado, pedido.estado), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -182,10 +191,9 @@ fun FilaTexto(etiqueta: String, valor: String, destacado: Boolean = false) {
 @Preview(showBackground = true, heightDp = 900)
 @Composable
 private fun ContenidoInicioPreview() {
-    val clientes = DatosIniciales.clientes()
     PizzeriaAppTheme(dynamicColor = false) {
         ContenidoInicio(
-            resumen = ResumenSistema(clientes.size, 0, clientes.last().nombre),
+            resumen = ResumenSistema(2, 0, "Diego Fuentes"),
             cargando = false,
             onNavegar = {},
             onGenerarResumen = {}
