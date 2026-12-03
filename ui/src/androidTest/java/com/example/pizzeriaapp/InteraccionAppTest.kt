@@ -2,6 +2,7 @@ package com.example.pizzeriaapp
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -20,6 +21,8 @@ import androidx.test.espresso.Espresso
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.pizzeriaapp.di.ContenedorApp
+import com.example.pizzeriaapp.ui.pantallas.ANCHO_MAXIMO_CONTENIDO
+import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -186,5 +189,13 @@ class InteraccionAppTest {
         // Pepperoni bajó de 8 a 6 (ahora hay dos ingredientes con 6: pepperoni y piña; con 8 solo queda jamón)
         regla.onAllNodesWithText("6 unidades").assertCountEquals(2)
         regla.onAllNodesWithText("8 unidades").assertCountEquals(1)
+    }
+
+    // Ajuste de la semana 7 tras probar en tablet: el contenido queda centrado y no pasa de 840 dp.
+    // En el teléfono el ancho disponible es menor, así que la prueba también se cumple ahí.
+    @Test
+    fun contenidoNoSuperaElAnchoMaximoEnPantallasGrandes() {
+        val ancho = regla.onNodeWithTag("pantalla-inicio").getBoundsInRoot().let { it.right - it.left }
+        assertTrue("El contenido mide $ancho", ancho <= ANCHO_MAXIMO_CONTENIDO)
     }
 }

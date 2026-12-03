@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -67,6 +68,10 @@ import com.example.pizzeriaapp.viewmodel.RegistroViewModel
 // Duraciones de las transiciones (ms). El Fade Out es más corto para que la pantalla nueva no espere.
 const val DURACION_FADE_IN = 600
 const val DURACION_FADE_OUT = 350
+
+// Ancho máximo del contenido: en tablet o en horizontal las tarjetas y formularios no se estiran
+// de borde a borde (840 dp es el límite de la clase de ancho "expandida" de Material 3).
+val ANCHO_MAXIMO_CONTENIDO = 840.dp
 
 // Título e ícono de cada pantalla: se usan en la barra superior y en el menú desplegable.
 @StringRes
@@ -170,7 +175,11 @@ fun ContenidoApp(
                     enter = fadeIn(animationSpec = tween(DURACION_FADE_IN)),
                     exit = fadeOut(animationSpec = tween(DURACION_FADE_OUT)),
                     label = "pantalla-${destino.name.lowercase()}",
-                    modifier = Modifier.testTag("pantalla-${destino.name.lowercase()}")
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = ANCHO_MAXIMO_CONTENIDO)
+                        .fillMaxWidth()
+                        .testTag("pantalla-${destino.name.lowercase()}")
                 ) {
                     contenido(destino)
                 }
